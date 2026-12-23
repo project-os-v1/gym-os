@@ -1,0 +1,298 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iron Pulse fixer</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:520px;margin:auto;padding:16px}textarea{width:100%;height:30vh;font-size:16px;box-sizing:border-box}button,input{font-size:16px;margin:8px 0;padding:8px}</style>
+<h2>Fix your Iron Pulse app</h2><p>Choose your original HTML file, or paste its code.</p>
+<input type="file" id="f"><textarea id="in"></textarea><button id="go">Apply fixes</button><p id="msg"></p>
+<div id="done" hidden><a id="dl" download="index.html">Download index.html</a> <button id="cp">Copy fixed code</button></div>
+<script type="text/plain" id="p">
+@@F
+value="${esc(ui.deskSearch)}"
+@@R
+id="desk-q" value="${esc(ui.deskSearch)}"
+@@F
+value="${esc(ui.memberSearch)}"
+@@R
+id="mem-q" value="${esc(ui.memberSearch)}"
+@@F
+  if (ui.tab === 'desk') root.innerHTML
+@@R
+  const a = document.activeElement, fid = a && root.contains(a) ? a.id : '', pos = fid ? a.selectionStart : null;
+  if (ui.tab === 'desk') root.innerHTML
+@@F
+  else root.innerHTML = renderOwner();
+@@R
+  else root.innerHTML = renderOwner();
+  if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); if (pos !== null) n.setSelectionRange(pos, pos); } }
+@@F
+function calcRenewalExpiry
+@@R
+function effExpiry(m) {
+  const t = todayIST();
+  return m.frozenUntil && m.frozenShift !== false && m.frozenUntil > t ? addDaysIST(m.expiryDate, -diffDaysIST(t, m.frozenUntil)) : m.expiryDate;
+}
+function unfreezeMember(m) { m.expiryDate = effExpiry(m); m.frozenUntil = null; }
+function freezeMember(m, days) {
+  if (getMemberStatus(m).code === 'frozen' || diffDaysIST(todayIST(), m.expiryDate) < 0) return 0;
+  days = Math.max(1, Math.min(90, Math.floor(days) || 7));
+  m.frozenUntil = addDaysIST(todayIST(), days); m.expiryDate = addDaysIST(m.expiryDate, days); m.frozenShift = true;
+  return days;
+}
+function calcRenewalExpiry
+@@F
+  const isExpired = diffDaysIST(today, m.expiryDate) < 0;
+  const base = (!isExpired || backdate) ? m.expiryDate : today;
+@@R
+  const exp = effExpiry(m), isExpired = diffDaysIST(today, exp) < 0;
+  const base = (!isExpired || backdate) ? exp : today;
+@@F
+frozenUntil: addDaysIST(today, 7),
+@@R
+frozenUntil: addDaysIST(today, 7), frozenShift: false,
+@@F
+  m.frozenUntil = null;
+  logAudit(`Unfroze
+@@R
+  unfreezeMember(m);
+  logAudit(`Unfroze
+@@F
+    m.frozenUntil = null;
+    logAudit(`Unfroze
+@@R
+    unfreezeMember(m);
+    logAudit(`Unfroze
+@@F
+  m.frozenUntil = addDaysIST(todayIST(), days);
+  m.expiryDate = addDaysIST(m.expiryDate, days);
+  logAudit(`Froze ${m.name} for ${days}d (
+@@R
+  if (!freezeMember(m, days)) return showToast('Only an active, unfrozen plan can be frozen', 'err');
+  logAudit(`Froze ${m.name} for ${days}d (
+@@F
+    if (m) {
+      m.frozenUntil = addDaysIST(todayIST(), days);
+      m.expiryDate = addDaysIST(m.expiryDate, days);
+@@R
+    if (m && freezeMember(m, days)) {
+@@F
+    } else reply = 'Member not found.';
+  } else {
+    reply = 'Unknown
+@@R
+    } else reply = m ? 'Only an active, unfrozen plan can be frozen.' : 'Member not found.';
+  } else {
+    reply = 'Unknown
+@@F
+function openUPIPayModal(memberId, kind = 'balance') {
+@@R
+function openUPIFromRenew(id) {
+  openUPIPayModal(id, 'renew', document.getElementById('rn-plan').value, !!document.getElementById('rn-bd-sw')?.classList.contains('on'));
+}
+function needsNpciWarn(amt) { return amt > 2000; }
+function applyBalancePayment(m, amt) { m.balanceDue = Math.max(0, m.balanceDue - amt); }
+function openUPIPayModal(memberId, kind = 'balance', planKey, backdate = false) {
+@@F
+onclick="openUPIPayModal('${m.id}','renew')">Show UPI QR
+@@R
+onclick="openUPIFromRenew('${m.id}')">Show UPI QR
+@@F
+  if (!m) return;
+  const isBalance = kind === 'balance';
+@@R
+  if (!m) return;
+  ui.pay = { planKey: planKey || m.planKey, backdate };
+  const isBalance = kind === 'balance';
+@@A
+isBalance ? m.balanceDue : planPrice(m.planKey)
+@@R
+isBalance ? m.balanceDue : planPrice(ui.pay.planKey)
+@@A
+calcRenewalExpiry(m, m.planKey, false)
+@@R
+calcRenewalExpiry(m, ui.pay.planKey, ui.pay.backdate)
+@@F
+const prevDue = m.balanceDue, prevExp = m.expiryDate, prevFrozen
+@@R
+const prevPlan = m.planKey, prevDue = m.balanceDue, prevExp = m.expiryDate, prevFrozen
+@@F
+m.balanceDue = Math.max(0, m.balanceDue - amt);
+  } else {
+@@R
+applyBalancePayment(m, amt);
+  } else {
+@@F
+m.expiryDate = newExp;
+    m.frozenUntil = null;
+@@R
+m.expiryDate = newExp;
+    m.planKey = ui.pay.planKey;
+    m.frozenUntil = null;
+@@F
+m.balanceDue = prevDue; m.expiryDate = prevExp;
+@@R
+m.planKey = prevPlan; m.balanceDue = prevDue; m.expiryDate = prevExp;
+@@F
+  return txs.length ? txs[txs.length - 1] : null;
+@@R
+  const last = txs[txs.length - 1];
+  if (!last || !last.groupId) return last || null;
+  const g = txs.filter(t => t.groupId === last.groupId);
+  return { ...last, amount: g.reduce((a, t) => a + t.amount, 0), mode: g.map(t => `${t.mode} ${fmtINR(t.amount)}`).join(' + ') };
+@@F
+  if (leadId) {
+@@R
+  state.ledger.forEach(t => { if (createdTxIds.length > 1 && createdTxIds.includes(t.id)) t.groupId = createdTxIds[0]; });
+  if (leadId) {
+@@F
+  logAudit(`Renewed ${m.name} (${planLabel(pk)})
+@@R
+  state.ledger.forEach(t => { if (txIds.length > 1 && txIds.includes(t.id)) t.groupId = txIds[0]; });
+  logAudit(`Renewed ${m.name} (${planLabel(pk)})
+@@L
+'Hi ${esc(m.name)}, thank you for paying
+@@R
+        <button class="btn btn-secondary btn-sm" onclick="sendReceiptWA('${m.id}')">Send on WhatsApp</button>
+@@L
+'Receipt ${tx.receiptNo} from
+@@R
+      <button class="btn btn-primary" style="flex:1;" onclick="sendReceiptWA('${m.id}')">Send WA Text</button>
+@@F
+function openReceiptModal(memberId) {
+@@R
+function sendReceiptWA(id) {
+  const m = state.members.find(x => x.id === id), tx = latestMemberTx(id);
+  if (m && tx) openWA(m.phone, `Receipt ${tx.receiptNo} from ${state.settings.gymName}: Received ${fmtINR(tx.amount)} (${tx.mode}) on ${fmtDate(tx.date)}. Remaining balance: ${fmtINR(tx.balanceAfter)}. Valid till: ${fmtDate(m.expiryDate)}.`);
+}
+function openGroupLink() {
+  const u = state.settings.waGroupLink || '';
+  if (u.startsWith('https://')) window.open(u, '_blank', 'noopener'); else showToast('Link must start with https://', 'err');
+}
+function openReceiptModal(memberId) {
+@@F
+onclick="window.open('${esc(state.settings.waGroupLink)}','_blank','noopener')"
+@@R
+onclick="openGroupLink()"
+@@F
+      const nextState = migrateState(parsed.state || parsed);
+@@R
+      const d = parsed.state || parsed, st = d && d.settings;
+      const ok = st && st.pinSalt && st.ownerPinHash && st.staffPinHash && ['monthly','quarterly','halfyearly','yearly'].every(k => st.plans?.[k]?.price > 0)
+        && Array.isArray(d.ledger) && Array.isArray(d.members) && d.members.every(m => /^IP-\d+$/.test(m.id) && m.name && m.phone);
+      if (!ok) throw new Error('Invalid');
+      const nextState = migrateState(d);
+@@F
+await idbPutPhoto(k, v);
+@@R
+if (String(v).startsWith('data:image/') && !/["<>]/.test(v)) await idbPutPhoto(k, v);
+@@F
+qrcode.min.js"><\/script>
+@@R
+qrcode.min.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+@@F
+if ('BarcodeDetector' in window) {
+@@R
+if ('BarcodeDetector' in window || window.jsQR) {
+      const cv = document.createElement('canvas');
+@@F
+const det = new BarcodeDetector({ formats: ['qr_code'] });
+@@R
+const det = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : { detect: async v => {
+        if (!v.videoWidth) return [];
+        cv.width = v.videoWidth; cv.height = v.videoHeight;
+        const x = cv.getContext('2d'); x.drawImage(v, 0, 0);
+        const hit = window.jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        return hit ? [{ rawValue: hit.data }] : [];
+      } };
+@@F
+initApp();
+<\/script>
+@@R
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+initApp();
+<\/script>
+@@F
+value="4000" /></div>
+      </div>
+@@R
+value="4000" /></div>
+        <div class="field"><label>Half-Yearly Fee (₹)</label><input id="wz-p6" class="input" type="number" inputmode="numeric" value="7500" /></div>
+        <div class="field"><label>Yearly Fee (₹)</label><input id="wz-p12" class="input" type="number" inputmode="numeric" value="13500" /></div>
+      </div>
+@@F
+price: Math.round(p3 * 1.85)
+@@R
+price: Math.max(100, Number(document.getElementById('wz-p6').value || 7500))
+@@F
+price: Math.round(p3 * 3.3)
+@@R
+price: Math.max(100, Number(document.getElementById('wz-p12').value || 13500))
+@@F
+if (opin === '1234' || spin === '0000')
+@@R
+if ([opin, spin].some(p => p === '1234' || p === '0000'))
+@@F
+  const s = state.settings;
+  s.gymName
+@@R
+  const s = state.settings;
+  if (!state.meta.isDemo && [opin, spin].some(p => p === '1234' || p === '0000')) return showToast('Default PINs are not allowed', 'err');
+  if ((opin && !spin && await hashPin(opin, s.pinSalt) === s.staffPinHash) || (spin && !opin && await hashPin(spin, s.pinSalt) === s.ownerPinHash)) return showToast('Owner and Staff PINs must be different', 'err');
+  s.gymName
+@@F
+  const rows = state.ledger.slice().reverse();
+  return rows.length ?
+@@R
+  const q = (ui.ledgerSearch || '').toLowerCase();
+  const rows = state.ledger.slice().reverse().filter(t => `${t.memberName} ${t.memberId} ${t.receiptNo} ${t.mode} ${t.date}`.toLowerCase().includes(q));
+  return `<input id="lg-q" class="input" style="margin-bottom:10px;" placeholder="Search name, receipt, or mode" value="${esc(ui.ledgerSearch || '')}" oninput="ui.ledgerSearch=this.value; render();" />` + (rows.length ?
+@@F
+No ledger transactions yet.</div>`;
+@@R
+No matching transactions.</div>`);
+@@F
+if (ex) { ex.category = cat; ex.amount = amt; ex.date = date; ex.note = note; logAudit(`Updated expense ${cat} (${fmtINR(amt)})`); }
+@@R
+if (ex && !ex.voided) { ex.voided = true; state.expenses.push({ id: uid('exp'), date, category: cat, amount: amt, note, voided: false }); logAudit(`Corrected expense ${ex.category} ${fmtINR(ex.amount)} to ${cat} ${fmtINR(amt)}`); }
+@@F
+if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+@@R
+if (state.auditLogs.length > 2000) state.auditLogs.length = 2000;
+@@F
+${plural(leads.length, 'active enquiry')}
+@@R
+${leads.length} active ${leads.length === 1 ? 'enquiry' : 'enquiries'}
+@@F
+const balAfter = Math.max(0, sampleM.balanceDue - 300);
+@@R
+applyBalancePayment(sampleM, 300);
+@@F
+balAfter === 200 &&
+@@R
+sampleM.balanceDue === 200 &&
+@@F
+(2500 > 2000) && !(500 > 2000)
+@@R
+needsNpciWarn(2001) && !needsNpciWarn(2000)
+</script>
+<script>
+const $=id=>document.getElementById(id);
+$('f').onchange=async e=>{$('in').value=await e.target.files[0].text()};
+$('go').onclick=()=>{
+  let s=$('in').value.replace(/\r\n/g,'\n');const miss=[];
+  const parts=$('p').textContent.replaceAll('<\\/','</').split(/^@@([FALR])\n/m).slice(1);
+  for(let i=0;i<parts.length;i+=4){
+    const mode=parts[i],a=parts[i+1].replace(/\n$/,''),b=parts[i+3].replace(/\n$/,'');
+    if(!s.includes(a)){miss.push(a.split('\n')[0]);continue}
+    if(mode==='A')s=s.split(a).join(b);
+    else if(mode==='L')s=s.split('\n').map(l=>l.includes(a)?b:l).join('\n');
+    else s=s.replace(a,()=>b);
+  }
+  if(!miss.length)try{new Function(s.match(/<script>([\s\S]*?)<\/script>/)[1])}catch(e){miss.push('Code check: '+e.message)}
+  $('done').hidden=!!miss.length;
+  if(miss.length){$('msg').textContent='Nothing was produced. Send me this: '+miss.join(' | ');return}
+  $('msg').textContent='All fixes applied.';
+  $('dl').href=URL.createObjectURL(new Blob([s],{type:'text/html'}));
+  $('cp').onclick=()=>navigator.clipboard.writeText(s).then(()=>$('msg').textContent='Copied.',()=>{$('in').value=s;$('msg').textContent='Copy it from the box above.'});
+};
+</script>
